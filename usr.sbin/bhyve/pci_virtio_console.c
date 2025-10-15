@@ -173,7 +173,11 @@ static struct virtio_consts vtcon_vi_consts = {
 	.vc_cfgread =	pci_vtcon_cfgread,
 	.vc_cfgwrite =	pci_vtcon_cfgwrite,
 	.vc_apply_features = pci_vtcon_neg_features,
-	.vc_hv_caps =	VTCON_S_HOSTCAPS,
+	.vc_hv_caps_legacy = VTCON_S_HOSTCAPS,
+        .vc_hv_caps_modern = VTCON_S_HOSTCAPS,
+        .vc_en_legacy = true,
+        .vc_en_modern = true, 
+        .vc_modern_pcibar = 2,
 };
 
 static void
@@ -713,7 +717,8 @@ pci_vtcon_init(struct pci_devinst *pi, nvlist_t *nvl)
 	}
 
 	/* initialize config space */
-	pci_set_cfgdata16(pi, PCIR_DEVICE, VIRTIO_DEV_CONSOLE);
+	pci_set_cfgdata16(pi, PCIR_DEVICE, sc->vsc_vs.vs_vc->vc_en_legacy ?
+	    VIRTIO_DEV_CONSOLE : vi_get_modern_pci_devid(VIRTIO_ID_CONSOLE));
 	pci_set_cfgdata16(pi, PCIR_VENDOR, VIRTIO_VENDOR);
 	pci_set_cfgdata8(pi, PCIR_CLASS, PCIC_SIMPLECOMM);
 	pci_set_cfgdata16(pi, PCIR_SUBDEV_0, VIRTIO_ID_CONSOLE);
@@ -721,7 +726,7 @@ pci_vtcon_init(struct pci_devinst *pi, nvlist_t *nvl)
 
 	if (vi_intr_init(&sc->vsc_vs, 1, fbsdrun_virtio_msix()))
 		return (1);
-	vi_set_io_bar(&sc->vsc_vs, 0);
+	vi_setup_pci_bar(&sc->vsc_vs);
 
 	/* create control port */
 	sc->vsc_control_port.vsp_sc = sc;
@@ -757,6 +762,8 @@ pci_vtcon_init(struct pci_devinst *pi, nvlist_t *nvl)
 static const struct pci_devemu pci_de_vcon = {
 	.pe_emu =	"virtio-console",
 	.pe_init =	pci_vtcon_init,
+	.pe_cfgwrite =	vi_pci_cfgwrite,
+	.pe_cfgread =	vi_pci_cfgread,
 	.pe_barwrite =	vi_pci_write,
 	.pe_barread =	vi_pci_read,
 	.pe_legacy_config = pci_vtcon_legacy_config,

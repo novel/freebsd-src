@@ -1082,8 +1082,9 @@ pci_emul_add_boot_device(struct pci_devinst *pi, int bootindex)
 }
 
 #define	CAP_START_OFFSET	0x40
-static int
-pci_emul_add_capability(struct pci_devinst *pi, u_char *capdata, int caplen)
+int
+pci_emul_add_capability(struct pci_devinst *pi, u_char *capdata, int caplen,
+	    int *capoffp)
 {
 	int i, capoff, reallen;
 	uint16_t sts;
@@ -1118,6 +1119,9 @@ pci_emul_add_capability(struct pci_devinst *pi, u_char *capdata, int caplen)
 
 	pi->pi_prevcap = capoff;
 	pi->pi_capend = capoff + reallen - 1;
+
+	if (capoffp != NULL)
+		*capoffp = capoff;
 	return (0);
 }
 
@@ -1195,7 +1199,8 @@ pci_emul_add_msicap(struct pci_devinst *pi, int msgnum)
 
 	pci_populate_msicap(&msicap, msgnum, 0);
 
-	return (pci_emul_add_capability(pi, (u_char *)&msicap, sizeof(msicap)));
+	return (pci_emul_add_capability(pi, (u_char *)&msicap, sizeof(msicap),
+	    NULL));
 }
 
 static void
@@ -1270,7 +1275,7 @@ pci_emul_add_msixcap(struct pci_devinst *pi, int msgnum, int barnum)
 				tab_size + pi->pi_msix.pba_size);
 
 	return (pci_emul_add_capability(pi, (u_char *)&msixcap,
-					sizeof(msixcap)));
+	    sizeof(msixcap), NULL));
 }
 
 static void
@@ -1370,7 +1375,8 @@ pci_emul_add_pciecap(struct pci_devinst *pi, int type)
 		pciecap.link_status = 0x11;		/* gen1, x1 */
 	}
 
-	err = pci_emul_add_capability(pi, (u_char *)&pciecap, sizeof(pciecap));
+	err = pci_emul_add_capability(pi, (u_char *)&pciecap, sizeof(pciecap),
+	    NULL);
 	return (err);
 }
 

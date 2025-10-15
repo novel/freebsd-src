@@ -109,7 +109,11 @@ static struct virtio_consts vt9p_vi_consts = {
 	.vc_qnotify =	pci_vt9p_notify,
 	.vc_cfgread =	pci_vt9p_cfgread,
 	.vc_apply_features = pci_vt9p_neg_features,
-	.vc_hv_caps =	(1 << 0),
+	.vc_hv_caps_legacy = (1 << 0),
+        .vc_hv_caps_modern = (1 << 0),
+        .vc_en_legacy = true,
+        .vc_en_modern = true, 
+        .vc_modern_pcibar = 2,
 };
 
 static void
@@ -325,7 +329,8 @@ pci_vt9p_init(struct pci_devinst *pi, nvlist_t *nvl)
 	sc->vsc_vq.vq_qsize = VT9P_RINGSZ;
 
 	/* initialize config space */
-	pci_set_cfgdata16(pi, PCIR_DEVICE, VIRTIO_DEV_9P);
+	pci_set_cfgdata16(pi, PCIR_DEVICE, sc->vsc_vs.vs_vc->vc_en_legacy ?
+	    VIRTIO_DEV_9P : vi_get_modern_pci_devid(VIRTIO_ID_9P));
 	pci_set_cfgdata16(pi, PCIR_VENDOR, VIRTIO_VENDOR);
 	pci_set_cfgdata8(pi, PCIR_CLASS, PCIC_STORAGE);
 	pci_set_cfgdata16(pi, PCIR_SUBDEV_0, VIRTIO_ID_9P);
@@ -333,7 +338,7 @@ pci_vt9p_init(struct pci_devinst *pi, nvlist_t *nvl)
 
 	if (vi_intr_init(&sc->vsc_vs, 1, fbsdrun_virtio_msix()))
 		return (1);
-	vi_set_io_bar(&sc->vsc_vs, 0);
+	vi_setup_pci_bar(&sc->vsc_vs);
 
 	return (0);
 }
@@ -342,6 +347,8 @@ static const struct pci_devemu pci_de_v9p = {
 	.pe_emu =	"virtio-9p",
 	.pe_legacy_config = pci_vt9p_legacy_config,
 	.pe_init =	pci_vt9p_init,
+	.pe_cfgwrite =	vi_pci_cfgwrite,
+	.pe_cfgread =	vi_pci_cfgread,
 	.pe_barwrite =	vi_pci_write,
 	.pe_barread =	vi_pci_read
 };

@@ -86,7 +86,11 @@ static struct virtio_consts vtrnd_vi_consts = {
 	.vc_cfgsize =	0,
 	.vc_reset =	pci_vtrnd_reset,
 	.vc_qnotify =	pci_vtrnd_notify,
-	.vc_hv_caps =	0,
+	.vc_hv_caps_legacy = 0,
+        .vc_hv_caps_modern = 0,
+        .vc_en_legacy = true,
+        .vc_en_modern = true, 
+        .vc_modern_pcibar = 2,
 };
 
 static void
@@ -183,7 +187,8 @@ pci_vtrnd_init(struct pci_devinst *pi, nvlist_t *nvl __unused)
 	sc->vrsc_fd = fd;
 
 	/* initialize config space */
-	pci_set_cfgdata16(pi, PCIR_DEVICE, VIRTIO_DEV_RANDOM);
+	pci_set_cfgdata16(pi, PCIR_DEVICE, sc->vrsc_vs.vs_vc->vc_en_legacy ?
+	    VIRTIO_DEV_RANDOM : VIRTIO_ID_ENTROPY);
 	pci_set_cfgdata16(pi, PCIR_VENDOR, VIRTIO_VENDOR);
 	pci_set_cfgdata8(pi, PCIR_CLASS, PCIC_CRYPTO);
 	pci_set_cfgdata16(pi, PCIR_SUBDEV_0, VIRTIO_ID_ENTROPY);
@@ -191,7 +196,7 @@ pci_vtrnd_init(struct pci_devinst *pi, nvlist_t *nvl __unused)
 
 	if (vi_intr_init(&sc->vrsc_vs, 1, fbsdrun_virtio_msix()))
 		return (1);
-	vi_set_io_bar(&sc->vrsc_vs, 0);
+	vi_setup_pci_bar(&sc->vrsc_vs);
 
 	return (0);
 }
@@ -200,6 +205,8 @@ pci_vtrnd_init(struct pci_devinst *pi, nvlist_t *nvl __unused)
 static const struct pci_devemu pci_de_vrnd = {
 	.pe_emu =	"virtio-rnd",
 	.pe_init =	pci_vtrnd_init,
+	.pe_cfgwrite =	vi_pci_cfgwrite,
+	.pe_cfgread =	vi_pci_cfgread,
 	.pe_barwrite =	vi_pci_write,
 	.pe_barread =	vi_pci_read,
 #ifdef BHYVE_SNAPSHOT
