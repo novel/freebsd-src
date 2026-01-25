@@ -27,8 +27,22 @@ SRCS+=	\
 	xmsr.c
 
 .PATH:  ${BHYVE_SYSDIR}/sys/amd64/vmm
+
+.if ${MK_BHYVE_SNAPSHOT} != "no"
+SRCS+=	snapshot.c
+.endif
+
 SRCS+=	vmm_instruction_emul.c
 
+.if ${MK_BHYVE_SNAPSHOT} != "no"
+LIBADD+= ucl xo
+.endif
+
 CFLAGS.kernemu_dev.c+=	-I${SRCTOP}/sys/amd64
+
+.if ${MK_BHYVE_SNAPSHOT} != "no"
+CFLAGS+= -I${SRCTOP}/contrib/libucl/include
+CFLAGS+= -DBHYVE_SNAPSHOT
+.endif
 
 SUBDIR+=	kbdlayout

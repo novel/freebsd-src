@@ -71,10 +71,6 @@ SRCS=	\
 	vmexit.c		\
 	vmgenc.c
 
-.if ${MK_BHYVE_SNAPSHOT} != "no"
-SRCS+=	snapshot.c
-.endif
-
 .include "${MACHINE_CPUARCH}/Makefile.inc"
 
 SUBDIR+= slirp
@@ -99,10 +95,6 @@ CFLAGS+=-I${.CURDIR}		\
 
 LIBADD+= vmmapi md nv uvmem pthread z util sbuf cam 9p
 
-.if ${MK_BHYVE_SNAPSHOT} != "no"
-LIBADD+= ucl xo
-.endif
-
 .if ${MK_INET_SUPPORT} != "no"
 CFLAGS+=-DINET
 .endif
@@ -123,10 +115,6 @@ CFLAGS+=-DOPENSSL_API_COMPAT=0x10100000L
 CFLAGS+= -I${BHYVE_SYSDIR}/sys/dev/e1000
 CFLAGS+= -I${BHYVE_SYSDIR}/sys/dev/mii
 CFLAGS+= -I${BHYVE_SYSDIR}/sys/dev/usb/controller
-.if ${MK_BHYVE_SNAPSHOT} != "no"
-CFLAGS+= -I${SRCTOP}/contrib/libucl/include
-CFLAGS+= -DBHYVE_SNAPSHOT
-.endif
 
 # Disable thread safety analysis since it only finds very simple bugs and
 # yields many false positives.
